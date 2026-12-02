@@ -19,8 +19,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, ROOT)
 
-from hwcapture.io import load_capture, validate, SCHEMA  # noqa: E402
-from hwcapture.wptt import write_wptt  # noqa: E402
+from inktrace.io import load_capture, validate, SCHEMA  # noqa: E402
+from inktrace.wptt import write_wptt  # noqa: E402
 
 CASIA_TOOLKIT = os.environ.get("CASIA_TOOLKIT", "")
 
@@ -70,7 +70,7 @@ def synth_capture() -> dict:
         "prompt": {"text": "\n".join(PROMPT_LINES),
                    "source": "preset", "chars": sum(len(x) for x in PROMPT_LINES)},
         "strokes": strokes,
-        "meta": {"app": "hwcapture", "version": "0.1.0", "synthetic": True},
+        "meta": {"app": "inktrace", "version": "0.1.0", "synthetic": True},
     }
 
 
@@ -170,7 +170,7 @@ def _check_wptt_text(ctx):
 def main() -> int:
     emit = "--emit-sample" in sys.argv
 
-    tmpdir = tempfile.mkdtemp(prefix="hwcapture_")
+    tmpdir = tempfile.mkdtemp(prefix="inktrace_")
     doc = synth_capture()
     capture_path = os.path.join(tmpdir, "capture.json")
     with open(capture_path, "w", encoding="utf-8") as f:

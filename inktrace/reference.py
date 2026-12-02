@@ -1,11 +1,11 @@
 """从 CASIA-OLHWDB 原始 .wptt 生成采样参照统计。
 
-``hwcapture.compare`` 与采集页的「相对 CASIA」判据都依赖这里产出的常数。
+``inktrace.compare`` 与采集页的「相对 CASIA」判据都依赖这里产出的常数。
 只跑一次，结果提交进仓库；除非换了数据集，不要重复生成。
 
 用法::
 
-    python -m hwcapture.reference --raw <CASIA_RAW> \
+    python -m inktrace.reference --raw <CASIA_RAW> \
         --out data/reference/casia_step_stats.json --pages 120 --seed 0
 
 依赖 casia-toolkit 的解析器；用环境变量 CASIA_TOOLKIT 指定其 src 目录。

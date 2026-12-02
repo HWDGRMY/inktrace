@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
 <meta name="theme-color" content="#ffffff" />
-<title>手写轨迹采集</title>
+<title>InkTrace · 手写轨迹采集</title>
 <style>
   :root{
     --bg:#f5f6f8; --surface:#ffffff; --line:#ebedf0;
@@ -206,7 +206,7 @@
 <body>
 
 <header class="topbar">
-  <div class="brand"><span class="dot"></span>手写轨迹采集</div>
+  <div class="brand"><span class="dot"></span>InkTrace</div>
   <div class="grow"></div>
   <span class="chip" id="badgeDevice">设备 —</span>
   <span class="chip" id="badgePointer">输入 —</span>
@@ -360,7 +360,7 @@
   /* ---------- 常量：全部来自 docs/DESIGN.md 的实测值 ---------- */
   var LF = { w: 620, h: 390 };
   var CASIA = { stepNorm: 0.00296, pointsPage: 11030, strokesPage: 930 };
-  var APP = { name: "hwcapture", version: "0.1.0" };
+  var APP = { name: "inktrace", version: "0.1.0" };
   var ERASER_DEFAULT = 8; // 逻辑单位
 
   var el = function (id) { return document.getElementById(id); };
@@ -1192,7 +1192,7 @@
       Math.random().toString(16).slice(2, 6);
 
     return {
-      schema: "hwcapture.capture/v1",
+      schema: "inktrace.capture/v1",
       session: {
         id: id,
         started_at: state.startedAt.toISOString(),
@@ -1273,7 +1273,7 @@
     if (!state.strokes.length) { setStatus("本页尚无内容，无法导出"); return; }
     var payload = buildPayload();
     var txt = JSON.stringify(payload);
-    var name = "hwcapture_" + payload.session.id + ".json";
+    var name = "inktrace_" + payload.session.id + ".json";
 
     try {
       var blob = new Blob([txt], { type: "application/json" });

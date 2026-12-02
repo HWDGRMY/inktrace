@@ -23,7 +23,7 @@
 | 模块 | 输入 | 输出 | 依赖 |
 | :--- | :--- | :--- | :--- |
 | 采集页 `web/` | 指针事件 | `capture.json` | 无 |
-| 集成层 `hwcapture/` | `capture.json` | `strokes` / `.wptt` / `var/captures/` | numpy；可选 `casia-toolkit` |
+| 集成层 `inktrace/` | `capture.json` | `strokes` / `.wptt` / `var/captures/` | numpy；可选 `casia-toolkit` |
 | 契约 `schema/` | — | JSON Schema | 无 |
 | 参照 `data/reference/` | CASIA 原始数据 | 统计常数 | 生成脚本依赖 `casia-toolkit` |
 | 自检 `tests/` | 样例与临时数据 | 通过／失败 | numpy |
@@ -31,7 +31,7 @@
 依赖方向单向，不存在反向调用：
 
 ```text
-采集页 ──▶ capture.json ──▶ hwcapture ──▶ 下游模块
+采集页 ──▶ capture.json ──▶ inktrace ──▶ 下游模块
 ```
 
 ---
@@ -45,11 +45,11 @@
 | `data/reference/` | 由脚本生成的统计 | 手工编辑的数值 |
 | `data/samples/` | 可直接打开的最小样例 | 真实个人笔迹 |
 | `web/` | 采集页产品代码 | 转换脚本 |
-| `hwcapture/` | 可被其它模块 import 的胶水代码 | 产品界面、一次性分析脚本 |
+| `inktrace/` | 可被其它模块 import 的胶水代码 | 产品界面、一次性分析脚本 |
 | `tests/` | 不依赖第三方框架的自检 | 需要 GPU 的测试 |
 | `var/` | 运行时产物（上传的采集文件） | 任何需要入库的文件 |
 
-判断标准：若某文件会被其它模块或命令行调用，归入 `hwcapture/`；若仅服务于采集页，留在
+判断标准：若某文件会被其它模块或命令行调用，归入 `inktrace/`；若仅服务于采集页，留在
 `web/`；凡是运行期生成、含真实笔迹的文件，一律写入 `var/`。
 
 ---
@@ -58,7 +58,7 @@
 
 `schema/` 只有一项职责：约定 JSON 的字段语义。它须同时满足两条要求：
 
-- **可被 Python 直接消费**：`hwcapture/io.py` 读取后得到与
+- **可被 Python 直接消费**：`inktrace/io.py` 读取后得到与
   `casia-toolkit.load_wptt()` 逐键对齐的字典，下游无须编写分支；
 - **可被人工审计**：字段数量有限、单位明确、无隐式状态。
 

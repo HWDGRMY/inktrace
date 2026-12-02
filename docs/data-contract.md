@@ -10,7 +10,7 @@ capture.json  ──load_capture()──▶  strokes（内存态）  ──▶  
 
 | 形态 | 谁生产 | 谁消费 | 是否持久化 |
 | :--- | :--- | :--- | :--- |
-| `capture.json` | 采集页 | `hwcapture/io.py` | 是（原始证据） |
+| `capture.json` | 采集页 | `inktrace/io.py` | 是（原始证据） |
 | `strokes` | `capture_io.py` | 下游模块 | 否（内存） |
 | `.wptt` | `capture_to_wptt.py` | casia-toolkit 及任何现有 loader | 是（互操作） |
 
@@ -63,7 +63,7 @@ capture.json  ──load_capture()──▶  strokes（内存态）  ──▶  
 ```python
 {
   "format_code": "JSON",
-  "illustration": "hwcapture",
+  "illustration": "inktrace",
   "code_type": "GB", "code_length": 2, "data_type": "short",
   "sample_length": 0, "page_index": 0,
   "strokes": [np.ndarray((n, 2), float32), ...],
@@ -150,7 +150,7 @@ CASIA 是**恒定采样间隔**，所以 `speed ∝ |Δp|`。浏览器事件间�
 
 一份合格的 `capture.json` 必须满足：
 
-- [ ] `schema == "hwcapture.capture/v1"`
+- [ ] `schema == "inktrace.capture/v1"`
 - [ ] 每笔至少 2 个落笔点，且最后一个点 `pen_state == 0`
 - [ ] 同一笔内 `t` 单调不减
 - [ ] 坐标有限（无 NaN/Inf），且 `|x|, |y| ≤ 6553.5`（否则不能转 `.wptt`）

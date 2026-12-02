@@ -1,4 +1,4 @@
-# 手写轨迹采集端
+# InkTrace · 手写轨迹采集
 
 在浏览器中采集真实手写轨迹，输出与 CASIA-OLHWDB 同构的数据，供书写者验证与伪造检测模块直接使用。
 
@@ -51,7 +51,7 @@
 可在电脑上启动采集服务：
 
 ```powershell
-python -m hwcapture.serve --port 8000
+python -m inktrace.serve --port 8000
 ```
 
 终端会打印当前可用的访问地址。平板接入同一网络后访问该地址，书写完成点击「发送到电脑」，
@@ -63,7 +63,7 @@ python -m hwcapture.serve --port 8000
 ### 3.3 转换为 `.wptt`
 
 ```powershell
-python -m hwcapture.wptt data/samples/example_capture.json out.wptt
+python -m inktrace.wptt data/samples/example_capture.json out.wptt
 ```
 
 ### 3.4 运行自检
@@ -114,8 +114,8 @@ python tests/test_edge_cases.py
 | 形态 | 产生方式 | 用途 |
 | :--- | :--- | :--- |
 | `capture.json` | 采集页导出 | 原始采集数据，可直接归档 |
-| `strokes` | `hwcapture/io.py` 读取 | 内存态，供下游模块使用 |
-| `.wptt` | `hwcapture/wptt.py` | 与 `casia-toolkit` 及现有脚本互通 |
+| `strokes` | `inktrace/io.py` 读取 | 内存态，供下游模块使用 |
+| `.wptt` | `inktrace/wptt.py` | 与 `casia-toolkit` 及现有脚本互通 |
 
 字段定义与三态之间的映射见 [`docs/data-contract.md`](docs/data-contract.md)。要点如下：
 
@@ -128,7 +128,7 @@ python tests/test_edge_cases.py
 ## 六、目录结构
 
 ```text
-handwriting-capture/
+inktrace/
 ├─ README.md                      项目说明（本文件）
 ├─ LICENSE                        MIT 许可证
 ├─ pyproject.toml                 包元数据与命令行入口
@@ -139,7 +139,7 @@ handwriting-capture/
 │  ├─ index.html                  单文件应用：HTML、CSS、JS 全部内联
 │  └─ README.md                   打开方式、界面说明、操作与真机验收清单
 │
-├─ hwcapture/                     Python 包
+├─ inktrace/                     Python 包
 │  ├─ __init__.py                 对外导出 load_capture、validate 等
 │  ├─ io.py                       capture.json → 与 load_wptt 同构的字典，含重采样
 │  ├─ wptt.py                     capture.json → .wptt
@@ -180,7 +180,7 @@ handwriting-capture/
 | 项 | 要求 |
 | :--- | :--- |
 | 浏览器 | Chromium 内核（Windows Edge/Chrome、Android Chrome、华为浏览器、ArkWeb） |
-| Python | 3.10 及以上，仅用于 `hwcapture/` 与 `tests/` |
+| Python | 3.10 及以上，仅用于 `inktrace/` 与 `tests/` |
 | 第三方库 | numpy；往返测试另需可选的 `casia-toolkit` |
 
 采集页本身不依赖第三方库，也不发起网络请求。

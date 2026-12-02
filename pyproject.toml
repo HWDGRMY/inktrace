@@ -3,7 +3,7 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "hwcapture"
+name = "inktrace"
 version = "0.1.0"
 description = "浏览器端手写轨迹采集：输出与 CASIA-OLHWDB 同构的数据"
 readme = "README.md"
@@ -15,10 +15,10 @@ dependencies = ["numpy"]
 dev = []
 
 [project.scripts]
-hwcapture-serve = "hwcapture.serve:main"
-hwcapture-to-wptt = "hwcapture.wptt:main"
-hwcapture-compare = "hwcapture.compare:main"
-hwcapture-reference = "hwcapture.reference:main"
+inktrace-serve = "inktrace.serve:main"
+inktrace-to-wptt = "inktrace.wptt:main"
+inktrace-compare = "inktrace.compare:main"
+inktrace-reference = "inktrace.reference:main"
 
 [tool.setuptools]
-packages = ["hwcapture"]
+packages = ["inktrace"]

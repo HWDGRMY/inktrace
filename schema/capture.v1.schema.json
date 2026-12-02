@@ -1,13 +1,13 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://hwcapture.local/schema/capture.v1.json",
-  "title": "handwriting capture v1",
+  "$id": "https://inktrace.local/schema/capture.v1.json",
+  "title": "InkTrace capture v1",
   "description": "采集端输出。points 为原始设备采样；重采样在 Python 侧 load_capture() 完成，JSON 保持忠实。",
   "type": "object",
   "required": ["schema", "session", "canvas", "prompt", "strokes"],
   "additionalProperties": true,
   "properties": {
-    "schema": { "const": "hwcapture.capture/v1" },
+    "schema": { "const": "inktrace.capture/v1" },
     "session": {
       "type": "object",
       "required": ["id", "started_at", "duration_ms"],

@@ -1,5 +1,5 @@
 {
- "schema": "hwcapture.capture/v1",
+ "schema": "inktrace.capture/v1",
  "session": {
   "id": "20261202T223000-test",
   "started_at": "2026-12-02T22:30:00+08:00",
@@ -1053,7 +1053,7 @@
   }
  ],
  "meta": {
-  "app": "hwcapture",
+  "app": "inktrace",
   "version": "0.1.0",
   "synthetic": true
  }

@@ -16,8 +16,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, ROOT)
 
-from hwcapture.io import SCHEMA, load_capture, page_metrics, validate  # noqa: E402
-from hwcapture.wptt import _quantize, write_wptt  # noqa: E402
+from inktrace.io import SCHEMA, load_capture, page_metrics, validate  # noqa: E402
+from inktrace.wptt import _quantize, write_wptt  # noqa: E402
 
 CHECKS = []
 
@@ -58,7 +58,7 @@ def _empty(_):
 
 @check("schema 不匹配直接报错")
 def _bad_schema(_):
-    p = write_tmp(base_doc([], schema="hwcapture.capture/v2"))
+    p = write_tmp(base_doc([], schema="inktrace.capture/v2"))
     try:
         load_capture(p)
     except ValueError as e:

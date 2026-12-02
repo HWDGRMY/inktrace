@@ -2,9 +2,9 @@
 
 仅在需要"写完即落盘"时使用；采集页本身不依赖本服务，可直接以本地文件打开。
 
-    python -m hwcapture.serve                    # 启动并列出所有可用地址
-    python -m hwcapture.serve --list-urls        # 只打印地址，不启动
-    python -m hwcapture.serve --allow-firewall   # 尝试放行本端口（需管理员）
+    python -m inktrace.serve                    # 启动并列出所有可用地址
+    python -m inktrace.serve --list-urls        # 只打印地址，不启动
+    python -m inktrace.serve --allow-firewall   # 尝试放行本端口（需管理员）
 
 只依赖标准库。注意：不要用 ``python -m http.server`` 代替，那个收不了 POST。
 """
@@ -139,7 +139,7 @@ def print_urls(port: int) -> None:
 
 def allow_firewall(port: int) -> bool:
     """添加一条入站放行规则。需管理员权限，失败时打印手动命令。"""
-    rule = f"hwcapture {port}"
+    rule = f"inktrace {port}"
     cmd = ["netsh", "advfirewall", "firewall", "add", "rule",
            f"name={rule}", "dir=in", "action=allow",
            "protocol=TCP", f"localport={port}", "profile=any"]
@@ -169,14 +169,14 @@ def _safe_name(s: str) -> str:
 
 
 class Handler(SimpleHTTPRequestHandler):
-    server_version = "hwcapture/0.2"
+    server_version = "inktrace/0.2"
 
     def __init__(self, *a, **kw):
         super().__init__(*a, directory=APP_DIR, **kw)
 
     def do_GET(self):  # noqa: N802
         if self.path.split("?")[0] == "/api/health":
-            body = json.dumps({"ok": True, "app": "hwcapture"}).encode()
+            body = json.dumps({"ok": True, "app": "inktrace"}).encode()
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(body)))
@@ -205,7 +205,7 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_error(400, "invalid json")
             return
 
-        if doc.get("schema") != "hwcapture.capture/v1":
+        if doc.get("schema") != "inktrace.capture/v1":
             self.send_error(400, "unsupported schema")
             return
         if not doc.get("strokes"):

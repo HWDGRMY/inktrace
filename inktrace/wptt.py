@@ -2,8 +2,8 @@
 
 用法::
 
-    python -m hwcapture.wptt data/samples/example_capture.json out.wptt
-    python -m hwcapture.wptt a.json out.wptt --resample none
+    python -m inktrace.wptt data/samples/example_capture.json out.wptt
+    python -m inktrace.wptt a.json out.wptt --resample none
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ from .io import load_capture
 
 COORD_SCALE = 10.0          # .wptt 以 ×10 的整数存储
 COORD_MAX = 65535
-ILLUSTRATION = b"hwcapture"
+ILLUSTRATION = b"inktrace"
 
 
 def _quantize(stroke: np.ndarray) -> np.ndarray:

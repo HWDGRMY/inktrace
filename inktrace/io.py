@@ -5,7 +5,7 @@
 
 用法::
 
-    from hwcapture.io import load_capture
+    from inktrace.io import load_capture
     cap = load_capture("a.json", resample="native")
     cap["strokes"]   # list[np.ndarray(n,2) float32]
     cap["lines"]     # list[{"stroke_indices": [...], "text": "..."}]
@@ -19,7 +19,7 @@ from typing import Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 
-SCHEMA = "hwcapture.capture/v1"
+SCHEMA = "inktrace.capture/v1"
 
 #: 默认重采样间隔（毫秒）。真机标定后可能调整，见 docs/data-contract.md §4.4。
 DEFAULT_DT_MS = 3.0
@@ -217,7 +217,7 @@ def load_capture(path: str,
 
     out = {
         "format_code": "JSON",
-        "illustration": "hwcapture",
+        "illustration": "inktrace",
         "code_type": "GB",
         "code_length": 2,
         "data_type": "short",

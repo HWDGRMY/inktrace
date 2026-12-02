@@ -51,7 +51,7 @@
 | 华为分享 | **不可用** | 本机为 Realtek 网卡，不在华为分享支持范围内 |
 | 多屏协同 | **可用（仅同一 WiFi）** | 校园网下可连；不在同一局域网时不可用 |
 | 手机热点 | **可用** | 电脑获得 `192.168.43.4`，网络配置为 Public |
-| 防火墙 | **已放行（手工补充）** | 原有 `Python` 规则绑定的是旧运行时路径，对当前 python 无效；已新增入站规则 `hwcapture_8000`（TCP 8000，Any） |
+| 防火墙 | **已放行（手工补充）** | 原有 `Python` 规则绑定的是旧运行时路径，对当前 python 无效；已新增入站规则 `inktrace_8000`（TCP 8000，Any） |
 | 采集服务 | **已启动** | `0.0.0.0:8000` 监听，本机自测 200 |
 
 由上表可得一个此前判断有误的地方：**同一 WiFi 通道并未被校园网阻断**。
@@ -109,7 +109,7 @@
 3. 电脑执行：
 
    ```powershell
-   python -m hwcapture.serve --port 8000
+   python -m inktrace.serve --port 8000
    ```
 
    终端会打印形如 `http://192.168.43.4:8000/` 的地址；
@@ -121,7 +121,7 @@
 
 ```powershell
 # 以管理员身份执行
-netsh advfirewall firewall add rule name=hwcapture_8000 ^
+netsh advfirewall firewall add rule name=inktrace_8000 ^
   dir=in action=allow protocol=TCP localport=8000 profile=any
 ```
 

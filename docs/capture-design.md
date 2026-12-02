@@ -72,11 +72,11 @@ speed_i ≈ |p_i − p_{i−1}| / Δt,   Δt 恒定  ⇒  speed ∝ |Δp|
 
 ## 3. 数据契约
 
-### 3.1 JSON（主格式，`hwcapture.capture/v1`）
+### 3.1 JSON（主格式，`inktrace.capture/v1`）
 
 ```jsonc
 {
-  "schema": "hwcapture.capture/v1",
+  "schema": "inktrace.capture/v1",
   "session": {
     "id": "20261202T223000-8f3a",
     "started_at": "2026-12-02T22:30:00+08:00",
@@ -97,7 +97,7 @@ speed_i ≈ |p_i − p_{i−1}| / Δt,   Δt 恒定  ⇒  speed ∝ |Δp|
       ]
     }
   ],
-  "meta": { "app": "hwcapture", "version": "0.1.0" }
+  "meta": { "app": "inktrace", "version": "0.1.0" }
 }
 ```
 
@@ -163,8 +163,8 @@ speed_i ≈ |p_i − p_{i−1}| / Δt,   Δt 恒定  ⇒  speed ∝ |Δp|
 | `target_step` | 每页自适应 | 强制每页中位步长 = 0.00307×span（会抹掉写者速度差异，仅做消融） |
 
 `fixed` 模式需在真机上用试点数据标定：采集 5–10 页，比较归一化步长分布与
-CASIA 的 0.00296 是否重合，再定最终常数。标定脚本为 `hwcapture/compare.py`，
-参照数据由 `hwcapture/reference.py` 生成于 `data/reference/casia_step_stats.json`。
+CASIA 的 0.00296 是否重合，再定最终常数。标定脚本为 `inktrace/compare.py`，
+参照数据由 `inktrace/reference.py` 生成于 `data/reference/casia_step_stats.json`。
 
 ---
 
@@ -174,7 +174,7 @@ CASIA 的 0.00296 是否重合，再定最终常数。标定脚本为 `hwcapture
 capture.json ──→ tools.capture_io.load_capture()  ──→ {strokes, lines, meta}
                                               ├─→ 下游模块：to_strokes() → 动态特征序列
                                               └─→ 书写者验证：未来 char-level 特征
-             ──→ hwcapture/wptt.py ──→ *.wptt ──→ 任意现有 loader
+             ──→ inktrace/wptt.py ──→ *.wptt ──→ 任意现有 loader
 ```
 
 `load_capture()` 的返回值与 `load_wptt()` **逐键对齐**（`format_code` / `illustration` /
@@ -219,7 +219,7 @@ capture.json ──→ tools.capture_io.load_capture()  ──→ {strokes, line
 | :--- | :--- | :--- |
 | 契约冻结 | 本文档 + `schema/capture.v1.schema.json` | 字段冻结，下游按此实现 |
 | 采集页 | `index.html` 采集页 | 目标设备连续书写 10 行不丢笔、不误触、可撤销导出 |
-| 转换链路 | `hwcapture/io.py` + `hwcapture/wptt.py` + 往返测试 | JSON→wptt→`load_wptt()` 坐标误差 ≤ 0.05；`to_strokes()` 可直接消费 |
+| 转换链路 | `inktrace/io.py` + `inktrace/wptt.py` + 往返测试 | JSON→wptt→`load_wptt()` 坐标误差 ≤ 0.05；`to_strokes()` 可直接消费 |
 | 演示化 | 回放 / 速度着色 / 分位对照 | 现场离线可演，3 分钟内完成一次采集 |
 | 标定与文档 | 标定报告 + README + 演示脚本 | 第三方按文档复演，采样分布与 CASIA 的偏差有量化说明 |
 

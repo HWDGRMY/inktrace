@@ -21,7 +21,7 @@
 若希望书写完成后直接保存到电脑，在仓库根目录启动采集服务：
 
 ```powershell
-python -m hwcapture.serve --port 8000
+python -m inktrace.serve --port 8000
 ```
 
 终端会打印当前可用的访问地址。平板接入同一网络后访问该地址，书写完成点击「发送到电脑」，
@@ -81,14 +81,14 @@ python -m hwcapture.serve --port 8000
 2. 浏览器支持文件分享时，可在弹窗中点「分享」发送至其他应用；
 3. 上述方式均不可用时，可在弹窗中点「全选」后长按复制。
 
-导出内容遵循 `hwcapture.capture/v1`：
+导出内容遵循 `inktrace.capture/v1`：
 
 - 每条笔画只包含 `points`，不做行分组；
 - 每个点为 `[x, y, t, pen_state]`，手写笔另含第五项 `pressure`；
 - `t` 为相对本页起点的毫秒数，单调不减；
 - `x`、`y` 为逻辑坐标，不是屏幕像素。
 
-导出后可用 `python -m hwcapture.compare <文件>` 检查本页的采样密度。
+导出后可用 `python -m inktrace.compare <文件>` 检查本页的采样密度。
 
 ---
 
@@ -131,5 +131,5 @@ python -m hwcapture.serve --port 8000
   ```
 
 - 采样率异常：若设备徽标中的 `ms/点` 大于 20，可关闭设备省电模式后复测。
-- 发送失败：确认页面由 `python -m hwcapture.serve` 提供（地址以 `http://` 开头），
+- 发送失败：确认页面由 `python -m inktrace.serve` 提供（地址以 `http://` 开头），
   而非以 `file://` 直接打开。

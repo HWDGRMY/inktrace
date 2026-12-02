@@ -7,9 +7,9 @@
 
 用法::
 
-    python -m hwcapture.compare data/samples/example_capture.json
-    python -m hwcapture.compare var/captures/ --glob "*.json"
-    python -m hwcapture.compare var/captures/ --json
+    python -m inktrace.compare data/samples/example_capture.json
+    python -m inktrace.compare var/captures/ --glob "*.json"
+    python -m inktrace.compare var/captures/ --json
 """
 
 from __future__ import annotations
@@ -95,7 +95,7 @@ def main() -> int:
     args = ap.parse_args()
 
     if not os.path.exists(args.ref):
-        print(f"缺少参照文件 {args.ref}，先运行 python -m hwcapture.reference", file=sys.stderr)
+        print(f"缺少参照文件 {args.ref}，先运行 python -m inktrace.reference", file=sys.stderr)
         return 2
     ref = _load_ref(args.ref)
 
@@ -126,7 +126,7 @@ def main() -> int:
         print()
         print(f"推荐 --dt-ms = {statistics.median(dts):.2f}"
               f"（{len(dts)} 页，使中位归一化步长落到 {CASIA_MEDIAN_STEP_NORM}）")
-        print("写进 hwcapture/io.py 的 DEFAULT_DT_MS，并在此记录改因。")
+        print("写进 inktrace/io.py 的 DEFAULT_DT_MS，并在此记录改因。")
 
     if len(rows) == 1 and rows[0]["n_points"] < 2000:
         print()
