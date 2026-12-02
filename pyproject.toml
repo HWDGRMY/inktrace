@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hwcapture"
+version = "0.1.0"
+description = "浏览器端手写轨迹采集：输出与 CASIA-OLHWDB 同构的数据"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { file = "LICENSE" }
+dependencies = ["numpy"]
+
+[project.optional-dependencies]
+dev = []
+
+[project.scripts]
+hwcapture-serve = "hwcapture.serve:main"
+hwcapture-to-wptt = "hwcapture.wptt:main"
+hwcapture-compare = "hwcapture.compare:main"
+hwcapture-reference = "hwcapture.reference:main"
+
+[tool.setuptools]
+packages = ["hwcapture"]

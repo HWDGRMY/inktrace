@@ -14,10 +14,10 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-sys.path.insert(0, os.path.join(ROOT, "tools"))
+sys.path.insert(0, ROOT)
 
-from capture_io import SCHEMA, load_capture, page_metrics, validate  # noqa: E402
-from capture_to_wptt import _quantize, write_wptt  # noqa: E402
+from hwcapture.io import SCHEMA, load_capture, page_metrics, validate  # noqa: E402
+from hwcapture.wptt import _quantize, write_wptt  # noqa: E402
 
 CHECKS = []
 

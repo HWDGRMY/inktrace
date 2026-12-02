@@ -10,7 +10,7 @@ capture.json  ──load_capture()──▶  strokes（内存态）  ──▶  
 
 | 形态 | 谁生产 | 谁消费 | 是否持久化 |
 | :--- | :--- | :--- | :--- |
-| `capture.json` | 采集页 | `tools/capture_io.py` | 是（原始证据） |
+| `capture.json` | 采集页 | `hwcapture/io.py` | 是（原始证据） |
 | `strokes` | `capture_io.py` | 下游模块 | 否（内存） |
 | `.wptt` | `capture_to_wptt.py` | casia-toolkit 及任何现有 loader | 是（互操作） |
 
@@ -18,7 +18,7 @@ capture.json  ──load_capture()──▶  strokes（内存态）  ──▶  
 
 ## 1. `capture.json`（schema v1）
 
-机器可读定义：[`contracts/capture.v1.schema.json`](../contracts/capture.v1.schema.json)。
+机器可读定义：[`schema/capture.v1.schema.json`](../schema/capture.v1.schema.json)。
 下面是**语义**，不是字段罗列。
 
 ### 1.1 坐标
@@ -142,7 +142,7 @@ CASIA 是**恒定采样间隔**，所以 `speed ∝ |Δp|`。浏览器事件间�
 | Δp / span | 0.00148 | **0.00296** | 0.00549 |
 
 `0.00307` 是"点密度对齐"的唯一目标量。改它等于改数据分布，必须在
-[`CAPTURE.md`](CAPTURE.md) 留记录。
+[`capture-design.md`](capture-design.md) 留记录。
 
 ---
 

@@ -7,9 +7,9 @@
 
 用法::
 
-    python tools/compare_to_casia.py samples/example_capture.json
-    python tools/compare_to_casia.py captures/ --glob "*.json"
-    python tools/compare_to_casia.py captures/ --json
+    python -m hwcapture.compare data/samples/example_capture.json
+    python -m hwcapture.compare var/captures/ --glob "*.json"
+    python -m hwcapture.compare var/captures/ --json
 """
 
 from __future__ import annotations
@@ -21,11 +21,10 @@ import os
 import statistics
 import sys
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from capture_io import CASIA_MEDIAN_STEP_NORM, page_metrics  # noqa: E402
+from .io import CASIA_MEDIAN_STEP_NORM, page_metrics
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DEFAULT_REF = os.path.join(ROOT, "references", "casia_step_stats.json")
+DEFAULT_REF = os.path.join(ROOT, "data", "reference", "casia_step_stats.json")
 
 
 def _load_ref(path: str) -> dict:
@@ -96,7 +95,7 @@ def main() -> int:
     args = ap.parse_args()
 
     if not os.path.exists(args.ref):
-        print(f"缺少参照文件 {args.ref}，先运行 tools/build_casia_reference.py", file=sys.stderr)
+        print(f"缺少参照文件 {args.ref}，先运行 python -m hwcapture.reference", file=sys.stderr)
         return 2
     ref = _load_ref(args.ref)
 
@@ -127,7 +126,7 @@ def main() -> int:
         print()
         print(f"推荐 --dt-ms = {statistics.median(dts):.2f}"
               f"（{len(dts)} 页，使中位归一化步长落到 {CASIA_MEDIAN_STEP_NORM}）")
-        print("写进 tools/capture_io.py 的 DEFAULT_DT_MS，并在此记录改因。")
+        print("写进 hwcapture/io.py 的 DEFAULT_DT_MS，并在此记录改因。")
 
     if len(rows) == 1 and rows[0]["n_points"] < 2000:
         print()

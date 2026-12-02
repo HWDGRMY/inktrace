@@ -15,7 +15,7 @@
 下游模块无须为采集数据单独适配。
 
 本仓库只承担采集与格式转换两项职责。模型推理、特征提取与结果汇总不在本仓库范围内，
-模块边界见 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)。
+模块边界见 [`docs/architecture.md`](docs/architecture.md)。
 
 ---
 
@@ -41,7 +41,7 @@
 
 ### 3.1 直接打开
 
-下载 `capture/index.html`，双击即可使用。无需安装、无需联网、无需构建。
+下载 `web/index.html`，双击即可使用。无需安装、无需联网、无需构建。
 
 书写完成后点击「导出」，浏览器会下载 JSON 文件。
 
@@ -51,19 +51,19 @@
 可在电脑上启动采集服务：
 
 ```powershell
-python -u tools/serve.py --port 8000
+python -m hwcapture.serve --port 8000
 ```
 
 终端会打印当前可用的访问地址。平板接入同一网络后访问该地址，书写完成点击「发送到电脑」，
-文件保存至 `captures/`。
+文件保存至 `var/captures/`。
 
 平板与电脑之间的连接方式（手机热点、电脑热点、USB 网络共享等）见
-[`docs/TRANSPORT.md`](docs/TRANSPORT.md)。
+[`docs/transport.md`](docs/transport.md)。
 
 ### 3.3 转换为 `.wptt`
 
 ```powershell
-python tools/capture_to_wptt.py samples/example_capture.json out.wptt
+python -m hwcapture.wptt data/samples/example_capture.json out.wptt
 ```
 
 ### 3.4 运行自检
@@ -114,10 +114,10 @@ python tests/test_edge_cases.py
 | 形态 | 产生方式 | 用途 |
 | :--- | :--- | :--- |
 | `capture.json` | 采集页导出 | 原始采集数据，可直接归档 |
-| `strokes` | `tools/capture_io.py` 读取 | 内存态，供 下游模块 使用 |
-| `.wptt` | `tools/capture_to_wptt.py` | 与 `casia-toolkit` 及现有脚本互通 |
+| `strokes` | `hwcapture/io.py` 读取 | 内存态，供下游模块使用 |
+| `.wptt` | `hwcapture/wptt.py` | 与 `casia-toolkit` 及现有脚本互通 |
 
-字段定义与三态之间的映射见 [`docs/DATA-CONTRACT.md`](docs/DATA-CONTRACT.md)。要点如下：
+字段定义与三态之间的映射见 [`docs/data-contract.md`](docs/data-contract.md)。要点如下：
 
 - 坐标为逻辑坐标，单位与 CASIA 一致，不是屏幕像素；
 - `pen_state` 为 1 表示落笔、0 表示抬笔，抬笔点仅出现在笔画末尾；
@@ -130,45 +130,48 @@ python tests/test_edge_cases.py
 ```text
 handwriting-capture/
 ├─ README.md                      项目说明（本文件）
-├─ .gitignore                     排除 .idea、__pycache__、captures 等
+├─ LICENSE                        MIT 许可证
+├─ pyproject.toml                 包元数据与命令行入口
+├─ .gitignore                     忽略 .idea、__pycache__、var 等
 ├─ .editorconfig                  编码、换行与缩进约定
 │
-├─ capture/                    采集页（产品代码）
+├─ web/                           采集页（前端）
 │  ├─ index.html                  单文件应用：HTML、CSS、JS 全部内联
 │  └─ README.md                   打开方式、界面说明、操作与真机验收清单
 │
-├─ contracts/
+├─ hwcapture/                     Python 包
+│  ├─ __init__.py                 对外导出 load_capture、validate 等
+│  ├─ io.py                       capture.json → 与 load_wptt 同构的字典，含重采样
+│  ├─ wptt.py                     capture.json → .wptt
+│  ├─ serve.py                    托管采集页并接收上传，按内容去重
+│  ├─ compare.py                  采样密度对照，给出参考重采样间隔
+│  └─ reference.py                从 CASIA 原始 .wptt 生成参照统计
+│
+├─ schema/
 │  └─ capture.v1.schema.json      采集 JSON 的 JSON Schema（v1）
 │
-├─ references/
-│  └─ casia_step_stats.json       CASIA 采样分布参照，由脚本生成，勿手工编辑
-│
-├─ tools/                         命令行工具，可被其它模块直接 import
-│  ├─ capture_io.py               capture.json → 与 load_wptt 同构的字典，含重采样
-│  ├─ capture_to_wptt.py          capture.json → .wptt
-│  ├─ serve.py                    托管采集页并接收上传，按内容去重
-│  ├─ compare_to_casia.py         采样密度对照，给出参考重采样间隔
-│  └─ build_casia_reference.py    从 CASIA 原始 .wptt 生成参照统计
+├─ data/                          随仓库分发的数据
+│  ├─ reference/
+│  │  └─ casia_step_stats.json    CASIA 采样分布参照，脚本生成，勿手工编辑
+│  └─ samples/
+│     └─ example_capture.json     可直接使用的样例（2 行、12 笔）
 │
 ├─ tests/                         不依赖 pytest，直接以 python 运行
 │  ├─ test_contract_roundtrip.py  契约往返：JSON → strokes → .wptt → load_wptt
 │  └─ test_edge_cases.py          边界用例：空页、单点、越界、时间回退
 │
-├─ samples/
-│  └─ example_capture.json        可直接使用的样例（2 行、12 笔）
-│
 ├─ docs/                          设计文档
-│  ├─ ARCHITECTURE.md             仓库定位、模块边界与扩展预案
-│  ├─ DATA-CONTRACT.md            数据格式、字段语义与重采样规范
-│  ├─ TRANSPORT.md                平板与电脑之间的传输方案
-│  └─ CAPTURE.md               设计依据、实测数据与参数来源
+│  ├─ architecture.md             仓库定位、模块边界与扩展预案
+│  ├─ data-contract.md            数据格式、字段语义与重采样规范
+│  ├─ transport.md                平板与电脑之间的传输方案
+│  └─ capture-design.md           设计依据、实测数据与参数来源
 │
-└─ captures/                      运行时生成，已在 .gitignore 中排除
-                                  「发送到电脑」上传的采集文件存放于此
+└─ var/                           运行时生成，已被 .gitignore 排除
+   └─ captures/                   「发送到电脑」上传的采集文件
 ```
 
-各目录的职责边界与"什么不该放进来"见 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)，
-数据格式细节见 [`docs/DATA-CONTRACT.md`](docs/DATA-CONTRACT.md)。
+各目录的职责边界与"什么不该放进来"见 [`docs/architecture.md`](docs/architecture.md)，
+数据格式细节见 [`docs/data-contract.md`](docs/data-contract.md)。
 
 ---
 
@@ -177,7 +180,7 @@ handwriting-capture/
 | 项 | 要求 |
 | :--- | :--- |
 | 浏览器 | Chromium 内核（Windows Edge/Chrome、Android Chrome、华为浏览器、ArkWeb） |
-| Python | 3.10 及以上，仅用于 `tools/` 与 `tests/` |
+| Python | 3.10 及以上，仅用于 `hwcapture/` 与 `tests/` |
 | 第三方库 | numpy；往返测试另需可选的 `casia-toolkit` |
 
 采集页本身不依赖第三方库，也不发起网络请求。
@@ -199,10 +202,10 @@ handwriting-capture/
 
 | 文档 | 内容 |
 | :--- | :--- |
-| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | 仓库定位、模块边界与扩展预案 |
-| [`docs/DATA-CONTRACT.md`](docs/DATA-CONTRACT.md) | 数据格式、字段语义与重采样规范 |
-| [`docs/TRANSPORT.md`](docs/TRANSPORT.md) | 平板与电脑之间的数据传输方案 |
-| [`docs/CAPTURE.md`](docs/CAPTURE.md) | 设计依据、实测数据与参数来源 |
+| [`docs/architecture.md`](docs/architecture.md) | 仓库定位、模块边界与扩展预案 |
+| [`docs/data-contract.md`](docs/data-contract.md) | 数据格式、字段语义与重采样规范 |
+| [`docs/transport.md`](docs/transport.md) | 平板与电脑之间的数据传输方案 |
+| [`docs/capture-design.md`](docs/capture-design.md) | 设计依据、实测数据与参数来源 |
 
 ---
 

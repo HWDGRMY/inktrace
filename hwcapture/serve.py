@@ -2,9 +2,9 @@
 
 仅在需要"写完即落盘"时使用；采集页本身不依赖本服务，可直接以本地文件打开。
 
-    python tools/serve.py                    # 启动并列出所有可用地址
-    python tools/serve.py --list-urls        # 只打印地址，不启动
-    python tools/serve.py --allow-firewall   # 尝试放行本端口（需管理员）
+    python -m hwcapture.serve                    # 启动并列出所有可用地址
+    python -m hwcapture.serve --list-urls        # 只打印地址，不启动
+    python -m hwcapture.serve --allow-firewall   # 尝试放行本端口（需管理员）
 
 只依赖标准库。注意：不要用 ``python -m http.server`` 代替，那个收不了 POST。
 """
@@ -23,8 +23,8 @@ import time
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-APP_DIR = os.path.join(ROOT, "capture")
-SAVE_DIR = os.path.join(ROOT, "captures")
+APP_DIR = os.path.join(ROOT, "web")
+SAVE_DIR = os.path.join(ROOT, "var", "captures")
 MAX_BODY = 8 * 1024 * 1024
 INDEX_NAME = ".index.json"
 _index_lock = threading.Lock()
@@ -111,7 +111,7 @@ def print_urls(port: int) -> None:
     print(f"采集页（本机）  http://127.0.0.1:{port}/")
     ips = local_ips()
     if not ips:
-        print("未探测到局域网地址；平板请使用本地文件方式（见 docs/TRANSPORT.md）")
+        print("未探测到局域网地址；平板请使用本地文件方式（见 docs/transport.md）")
         return
 
     main = primary_ip()

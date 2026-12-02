@@ -1,12 +1,12 @@
 """从 CASIA-OLHWDB 原始 .wptt 生成采样参照统计。
 
-`tools/compare_to_casia.py` 与采集页的「相对 CASIA」判据都依赖这里产出的常数。
+``hwcapture.compare`` 与采集页的「相对 CASIA」判据都依赖这里产出的常数。
 只跑一次，结果提交进仓库；除非换了数据集，不要重复生成。
 
 用法::
 
-    python tools/build_casia_reference.py --raw <CASIA_RAW> \
-        --out references/casia_step_stats.json --pages 120 --seed 0
+    python -m hwcapture.reference --raw <CASIA_RAW> \
+        --out data/reference/casia_step_stats.json --pages 120 --seed 0
 
 依赖 casia-toolkit 的解析器；用环境变量 CASIA_TOOLKIT 指定其 src 目录。
 """
@@ -42,7 +42,7 @@ def _pct(a: np.ndarray, ps=(1, 5, 10, 25, 50, 75, 90, 95, 99)) -> dict:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--raw", required=True, help="包含 WPTT2.0/2.1/2.2 六个目录的根目录")
-    ap.add_argument("--out", default="references/casia_step_stats.json")
+    ap.add_argument("--out", default="data/reference/casia_step_stats.json")
     ap.add_argument("--pages", type=int, default=120)
     ap.add_argument("--seed", type=int, default=0)
     args = ap.parse_args()

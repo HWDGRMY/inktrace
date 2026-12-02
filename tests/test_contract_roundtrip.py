@@ -17,10 +17,10 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-sys.path.insert(0, os.path.join(ROOT, "tools"))
+sys.path.insert(0, ROOT)
 
-from capture_io import load_capture, validate, SCHEMA  # noqa: E402
-from capture_to_wptt import write_wptt  # noqa: E402
+from hwcapture.io import load_capture, validate, SCHEMA  # noqa: E402
+from hwcapture.wptt import write_wptt  # noqa: E402
 
 CASIA_TOOLKIT = os.environ.get("CASIA_TOOLKIT", "")
 
@@ -218,7 +218,7 @@ def main() -> int:
         print(f"       .wptt 最大坐标误差 {ctx['_worst']:.4f}（阈值 0.05）")
 
     if emit:
-        out_dir = os.path.join(ROOT, "samples")
+        out_dir = os.path.join(ROOT, "data", "samples")
         os.makedirs(out_dir, exist_ok=True)
         out = os.path.join(out_dir, "example_capture.json")
         with open(out, "w", encoding="utf-8") as f:

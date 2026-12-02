@@ -2,8 +2,8 @@
 
 用法::
 
-    python tools/capture_to_wptt.py samples/example_capture.json out.wptt
-    python tools/capture_to_wptt.py a.json out.wptt --resample none
+    python -m hwcapture.wptt data/samples/example_capture.json out.wptt
+    python -m hwcapture.wptt a.json out.wptt --resample none
 """
 
 from __future__ import annotations
@@ -15,8 +15,7 @@ import sys
 
 import numpy as np
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from capture_io import load_capture  # noqa: E402
+from .io import load_capture
 
 COORD_SCALE = 10.0          # .wptt 以 ×10 的整数存储
 COORD_MAX = 65535

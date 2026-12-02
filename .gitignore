@@ -11,13 +11,13 @@ __pycache__/
 .venv/
 .pytest_cache/
 *.egg-info/
+build/
+dist/
 
-# ---- 本仓库产物 ----
+# ---- 运行时产物 ----
 # 采集数据可能含真人笔迹，默认不入库
-captures/
-samples/*.local.json
+var/
 *.wptt
-!samples/example_capture.json
 
 # ---- 其他 ----
 *.log

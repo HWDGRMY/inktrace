@@ -1,12 +1,12 @@
 """capture.json -> 与 casia-toolkit.load_wptt() 同构的字典。
 
 职责只有两件：读 JSON、按时间重采样。**不做任何特征提取**。
-特征属于 下游模块，这个文件必须保持"只搬运、不变换语义"。
+特征属于下游模块，这个文件必须保持"只搬运、不变换语义"。
 
 用法::
 
-    from capture_io import load_capture
-    cap = load_capture("a.json", resample="fixed", dt_ms=3.0)
+    from hwcapture.io import load_capture
+    cap = load_capture("a.json", resample="native")
     cap["strokes"]   # list[np.ndarray(n,2) float32]
     cap["lines"]     # list[{"stroke_indices": [...], "text": "..."}]
 """
@@ -21,12 +21,12 @@ import numpy as np
 
 SCHEMA = "hwcapture.capture/v1"
 
-#: 默认重采样间隔（毫秒）。真机标定后可能调整，见 docs/DATA-CONTRACT.md §4.4。
+#: 默认重采样间隔（毫秒）。真机标定后可能调整，见 docs/data-contract.md §4.4。
 DEFAULT_DT_MS = 3.0
 
 #: CASIA 实测中位归一化步长（Δp / 页面跨度）。
-#: 取自 references/casia_step_stats.json 的 median_step_norm（120 页 / 118 万点）。
-#: 改动此值等于改动数据分布，须同步更新 references 与 docs/DATA-CONTRACT.md。
+#: 取自 data/reference/casia_step_stats.json 的 median_step_norm（120 页 / 118 万点）。
+#: 改动此值等于改动数据分布，须同步更新参照文件与 docs/data-contract.md。
 CASIA_MEDIAN_STEP_NORM = 0.00296
 
 #: target_step 模式下 dt 的合理区间，防止病态数据算出荒谬值。
@@ -305,7 +305,7 @@ def page_metrics(path: str, min_points: int = 2) -> Dict:
 # ----------------------------------------------------------------------
 
 def validate(path: str) -> List[str]:
-    """检查一份 capture.json 是否满足 docs/DATA-CONTRACT.md §5。返回问题列表。"""
+    """检查一份 capture.json 是否满足 docs/data-contract.md §5。返回问题列表。"""
     problems: List[str] = []
     doc = _load_json(path)
 

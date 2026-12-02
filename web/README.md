@@ -2,8 +2,8 @@
 
 浏览器端的手写轨迹采集页面。单文件、零依赖、可离线运行，输出 `capture.json`。
 
-设计依据见 [`../docs/CAPTURE.md`](../docs/CAPTURE.md)，字段语义见
-[`../docs/DATA-CONTRACT.md`](../docs/DATA-CONTRACT.md)。
+设计依据见 [`../docs/capture-design.md`](../docs/capture-design.md)，字段语义见
+[`../docs/data-contract.md`](../docs/data-contract.md)。
 
 ---
 
@@ -21,13 +21,13 @@
 若希望书写完成后直接保存到电脑，在仓库根目录启动采集服务：
 
 ```powershell
-python -u tools/serve.py --port 8000
+python -m hwcapture.serve --port 8000
 ```
 
 终端会打印当前可用的访问地址。平板接入同一网络后访问该地址，书写完成点击「发送到电脑」，
-文件保存至仓库根目录的 `captures/`。
+文件保存至仓库根目录的 `var/captures/`。
 
-平板与电脑之间的连接方式见 [`../docs/TRANSPORT.md`](../docs/TRANSPORT.md)。
+平板与电脑之间的连接方式见 [`../docs/transport.md`](../docs/transport.md)。
 
 ---
 
@@ -88,7 +88,7 @@ python -u tools/serve.py --port 8000
 - `t` 为相对本页起点的毫秒数，单调不减；
 - `x`、`y` 为逻辑坐标，不是屏幕像素。
 
-导出后可用 `python tools/compare_to_casia.py <文件>` 检查本页的采样密度。
+导出后可用 `python -m hwcapture.compare <文件>` 检查本页的采样密度。
 
 ---
 
@@ -107,7 +107,7 @@ python -u tools/serve.py --port 8000
 | 6 | 速度着色 | 颜色随运笔快慢变化，停顿处偏蓝 |
 | 7 | 回放 | 按书写顺序重现，抬笔与停顿处不空等，可中途停止与切换倍速 |
 | 8 | 导出 | 获得 JSON 文件，或弹出可复制的文本框 |
-| 9 | 发送 | 点击「发送到电脑」后终端打印文件名，`captures/` 出现该文件 |
+| 9 | 发送 | 点击「发送到电脑」后终端打印文件名，`var/captures/` 出现该文件 |
 
 ---
 
@@ -131,5 +131,5 @@ python -u tools/serve.py --port 8000
   ```
 
 - 采样率异常：若设备徽标中的 `ms/点` 大于 20，可关闭设备省电模式后复测。
-- 发送失败：确认页面由 `tools/serve.py` 提供（地址以 `http://` 开头），
+- 发送失败：确认页面由 `python -m hwcapture.serve` 提供（地址以 `http://` 开头），
   而非以 `file://` 直接打开。
