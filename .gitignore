@@ -1,0 +1,25 @@
+# ---- 编辑器 / 系统 ----
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---- Python ----
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+*.egg-info/
+
+# ---- 本仓库产物 ----
+# 采集数据可能含真人笔迹，默认不入库
+captures/
+samples/*.local.json
+*.wptt
+!samples/example_capture.json
+
+# ---- 其他 ----
+*.log
+*.tmp
+~$*

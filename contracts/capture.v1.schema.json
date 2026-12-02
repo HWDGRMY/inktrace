@@ -1,0 +1,95 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://hwcapture.local/schema/capture.v1.json",
+  "title": "handwriting capture v1",
+  "description": "采集端输出。points 为原始设备采样；重采样在 Python 侧 load_capture() 完成，JSON 保持忠实。",
+  "type": "object",
+  "required": ["schema", "session", "canvas", "prompt", "strokes"],
+  "additionalProperties": true,
+  "properties": {
+    "schema": { "const": "hwcapture.capture/v1" },
+    "session": {
+      "type": "object",
+      "required": ["id", "started_at", "duration_ms"],
+      "properties": {
+        "id": { "type": "string" },
+        "started_at": { "type": "string", "format": "date-time" },
+        "duration_ms": { "type": "number", "minimum": 0 },
+        "device": {
+          "type": "object",
+          "properties": {
+            "pointer_type": { "enum": ["pen", "touch", "mouse", "unknown"] },
+            "dpr": { "type": "number", "minimum": 0.5 },
+            "ua": { "type": "string" }
+          }
+        }
+      }
+    },
+    "canvas": {
+      "type": "object",
+      "required": ["logical_w", "logical_h"],
+      "properties": {
+        "logical_w": { "const": 620 },
+        "logical_h": { "const": 390 },
+        "css_w": { "type": "number", "minimum": 1 },
+        "css_h": { "type": "number", "minimum": 1 },
+        "line_count": { "type": "integer", "minimum": 1, "maximum": 32 },
+        "line_pitch": { "type": "number", "exclusiveMinimum": 0 },
+        "first_line_y": { "type": "number" }
+      }
+    },
+    "prompt": {
+      "type": "object",
+      "required": ["text"],
+      "properties": {
+        "text": { "type": "string" },
+        "lines": {
+          "type": "array",
+          "description": "已弃用：采集端不再做行分组，旧数据中可能仍存在。",
+          "items": { "type": "string" }
+        },
+        "source": { "enum": ["preset", "typed"] },
+        "chars": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "strokes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["points"],
+        "properties": {
+          "line": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 31,
+            "description": "已弃用：行分组已取消。保留该字段仅为兼容旧数据，新数据不再输出。"
+          },
+          "points": {
+            "type": "array",
+            "minItems": 2,
+            "items": {
+              "type": "array",
+              "minItems": 4,
+              "maxItems": 5,
+              "items": [
+                { "type": "number" },
+                { "type": "number" },
+                { "type": "number", "minimum": 0 },
+                { "enum": [0, 1] },
+                { "type": "number", "minimum": 0, "maximum": 1 }
+              ]
+            }
+          }
+        }
+      }
+    },
+    "meta": {
+      "type": "object",
+      "properties": {
+        "app": { "type": "string" },
+        "version": { "type": "string" },
+        "exported_at": { "type": "string" }
+      }
+    }
+  }
+}
