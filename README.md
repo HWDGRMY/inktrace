@@ -14,7 +14,11 @@
 并可通过配套脚本转换为 CASIA 的 `.wptt` 格式。坐标尺度与采样密度按真实数据标定，
 读取方无须为采集数据单独适配。
 
-本仓库只承担采集与格式转换两项职责，不包含其他处理环节，目录划分见 [`docs/design.md`](docs/design.md)。
+目录结构与职责划分见 [`docs/design.md`](docs/design.md)。
+
+![InkTrace 采集页：按速度着色的手写轨迹与设置面板](docs/images/screenshot.jpg)
+
+*采集页在平板浏览器中通过局域网地址访问（图示为 HTTP，地址栏提示「不安全」属正常）；笔画按运笔速度着色，右侧设置面板包含笔迹粗细、橡皮方式、回放速度与页面统计。*
 
 ---
 
@@ -228,7 +232,9 @@ inktrace/
 ├─ docs/                          三份文档，各有明确分工
 │  ├─ design.md                   定位、边界、采集设计与验收
 │  ├─ data-contract.md            数据格式、字段语义与实测差异
-│  └─ transport.md                网络、传输、加密与隐私
+│  ├─ transport.md                网络、传输、加密与隐私
+│  └─ images/
+│     └─ screenshot.jpg           采集页截图，供 README 引用
 │
 └─ var/                           运行时生成，已被 .gitignore 排除
    ├─ captures/                   「发送到电脑」上传的采集文件

@@ -7,7 +7,7 @@
 
 ## 一、仓库定位
 
-本仓库只承担一件事：**把真人手写转换为结构化轨迹数据**，供后续处理直接读取。
+本仓库负责把真人手写转换为结构化轨迹数据，供后续处理直接读取。
 
 三项约束：
 
@@ -121,7 +121,7 @@ speed_i ≈ |p_i − p_{i−1}| / Δt,   Δt 恒定  ⇒  speed ∝ |Δp|
 
 ### 4.4 数据契约
 
-字段、单位与 `.wptt` 映射见 [`data-contract.md`](data-contract.md)，此处不再重复。
+字段、单位与 `.wptt` 映射见 [`data-contract.md`](data-contract.md)。
 
 ### 4.5 画布与版面
 
@@ -197,7 +197,7 @@ capture.json ──→ inktrace.io.load_capture()  ──→ {strokes, lines, me
 2. **页幅可 OOD**：现场写 20–50 字的短页，点数与笔画数远低于 CASIA 的 11030 / 930，
    页级统计不可直接与参照分布比较；只能作为采集演示，不作为结论；
 3. **跨平台未验证**：目前只在 Windows Chromium 与一台 HarmonyOS 7 设备上验证；
-   Android 与 Safari 未测，iOS 不在本期范围。
+   Android 与 Safari 未测，iOS 未做适配。
 4. **压感仅记录**：当前输出不含笔压，采集压感只为将来留档，不参与计算；
 5. **不做文本对齐**：不做 OCR，`lines[0].text` 直接取自 `prompt.text`，书写错误无法被检测。
 
