@@ -6,7 +6,7 @@
 用法::
 
     from inktrace.io import load_capture
-    cap = load_capture("a.json", resample="native")
+    cap = load_capture("a.json")   # 默认按目标步长对齐 CASIA 密度
     cap["strokes"]   # list[np.ndarray(n,2) float32]
     cap["lines"]     # list[{"stroke_indices": [...], "text": "..."}]
 """
@@ -163,7 +163,7 @@ def resample_stroke(arr: np.ndarray, dt_ms: float) -> np.ndarray:
 # ----------------------------------------------------------------------
 
 def load_capture(path: str,
-                 resample: str = "native",
+                 resample: str = "target_step",
                  dt_ms: float = DEFAULT_DT_MS,
                  min_points: int = 2,
                  keep_meta: bool = True) -> Dict:
@@ -171,7 +171,7 @@ def load_capture(path: str,
 
     Args:
         path: capture.json 路径。
-        resample: ``"fixed"`` | ``"none"`` | ``"target_step"``。
+        resample: ``"native"``（默认）| ``"fixed"`` | ``"none"`` | ``"target_step"``。
         dt_ms: fixed 模式的时间间隔（毫秒）。
         min_points: 少于该点数的笔画被丢弃（毛刺、误触）。
         keep_meta: 是否在返回值里附带 ``meta``（下游可忽略）。

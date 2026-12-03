@@ -113,7 +113,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description="capture.json -> .wptt")
     ap.add_argument("capture", help="capture.json 路径")
     ap.add_argument("out", help="输出 .wptt 路径")
-    ap.add_argument("--resample", default="native",
+    ap.add_argument("--resample", default="target_step",
                     choices=["native", "fixed", "none", "target_step"])
     ap.add_argument("--dt-ms", type=float, default=3.0)
     args = ap.parse_args()

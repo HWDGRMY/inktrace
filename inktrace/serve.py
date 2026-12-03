@@ -5,6 +5,8 @@
     python -m inktrace.serve                    # 启动并列出所有可用地址
     python -m inktrace.serve --list-urls        # 只打印地址，不启动
     python -m inktrace.serve --allow-firewall   # 尝试放行本端口（需管理员）
+    python -m inktrace.serve --tls              # HTTPS（自签证书，自动生成）
+    python -m inktrace.serve --tls-ca           # HTTPS + 本地根证书签发（防冒充）
 
 只依赖标准库。注意：不要用 ``python -m http.server`` 代替，那个收不了 POST。
 """
@@ -16,15 +18,24 @@ import hashlib
 import json
 import os
 import socket
+import ssl
 import subprocess
 import sys
 import threading
 import time
+from datetime import datetime, timedelta, timezone
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 APP_DIR = os.path.join(ROOT, "web")
 SAVE_DIR = os.path.join(ROOT, "var", "captures")
+TLS_DIR = os.path.join(ROOT, "var", "tls")
+TLS_CERT = os.path.join(TLS_DIR, "cert.pem")
+TLS_KEY = os.path.join(TLS_DIR, "key.pem")
+CA_CERT = os.path.join(TLS_DIR, "ca.crt")
+CA_KEY = os.path.join(TLS_DIR, "ca.key")
+CA_SERVER_CERT = os.path.join(TLS_DIR, "ca-server.crt")
+CA_SERVER_KEY = os.path.join(TLS_DIR, "ca-server.key")
 MAX_BODY = 8 * 1024 * 1024
 INDEX_NAME = ".index.json"
 _index_lock = threading.Lock()
@@ -107,8 +118,8 @@ def primary_ip() -> str:
         return ""
 
 
-def print_urls(port: int) -> None:
-    print(f"采集页（本机）  http://127.0.0.1:{port}/")
+def print_urls(port: int, scheme: str = "http") -> None:
+    print(f"采集页（本机）  {scheme}://127.0.0.1:{port}/")
     ips = local_ips()
     if not ips:
         print("未探测到局域网地址；平板请使用本地文件方式（见 docs/transport.md）")
@@ -132,9 +143,176 @@ def print_urls(port: int) -> None:
         elif ip.startswith(("192.168.56.", "192.168.99.", "10.0.2.")):
             notes.append("虚拟网卡，通常不可用")
         suffix = ("  ← " + "、".join(notes)) if notes else ""
-        print(f"  {idx}. http://{ip}:{port}/{suffix}")
+        print(f"  {idx}. {scheme}://{ip}:{port}/{suffix}")
 
     print("若平板打不开，先用 `--allow-firewall` 放行端口；仍不行请改用本地文件方式。")
+
+
+def _cert_sans() -> tuple[list[str], list[str]]:
+    """证书的主题备用名：本机名与回环用 DNS/IP，其余为本机局域网 IPv4。"""
+    dns = ["localhost"]
+    ips = ["127.0.0.1"] + [ip for ip in local_ips() if ip != "127.0.0.1"]
+    return dns, ips
+
+
+def ensure_cert(cert_path: str = TLS_CERT, key_path: str = TLS_KEY) -> tuple[str, str]:
+    """返回自签证书；不存在则生成一次，私钥只保留在本机。"""
+    if os.path.exists(cert_path) and os.path.exists(key_path):
+        return cert_path, key_path
+
+    try:
+        import ipaddress
+        from cryptography import x509
+        from cryptography.hazmat.primitives import hashes, serialization
+        from cryptography.hazmat.primitives.asymmetric import rsa
+        from cryptography.x509.oid import NameOID
+    except ImportError as exc:
+        raise SystemExit(
+            "启用 HTTPS 需要 cryptography，请先安装：pip install cryptography\n"
+            f"（{exc}）"
+        )
+
+    os.makedirs(os.path.dirname(cert_path), exist_ok=True)
+    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    dns, ips = _cert_sans()
+
+    subject = x509.Name([
+        x509.NameAttribute(NameOID.COMMON_NAME, "inktrace-local"),
+        x509.NameAttribute(NameOID.ORGANIZATION_NAME, "inktrace"),
+    ])
+    now = datetime.now(timezone.utc)
+    san = [x509.DNSName(d) for d in dns]
+    san += [x509.IPAddress(ipaddress.ip_address(i)) for i in ips]
+
+    cert = (
+        x509.CertificateBuilder()
+        .subject_name(subject)
+        .issuer_name(subject)
+        .public_key(key.public_key())
+        .serial_number(x509.random_serial_number())
+        .not_valid_before(now - timedelta(minutes=5))
+        .not_valid_after(now + timedelta(days=365))
+        .add_extension(x509.SubjectAlternativeName(san), critical=False)
+        .add_extension(x509.BasicConstraints(ca=False, path_length=None), critical=True)
+        .sign(key, hashes.SHA256())
+    )
+
+    with open(key_path, "wb") as f:
+        f.write(key.private_bytes(
+            serialization.Encoding.PEM,
+            serialization.PrivateFormat.PKCS8,
+            serialization.NoEncryption(),
+        ))
+    with open(cert_path, "wb") as f:
+        f.write(cert.public_bytes(serialization.Encoding.PEM))
+    return cert_path, key_path
+
+
+def cert_fingerprint(cert_path: str) -> str:
+    """证书的 SHA-256 指纹，供用户在浏览器中核对。"""
+    with open(cert_path, encoding="ascii") as f:
+        der = ssl.PEM_cert_to_DER_cert(f.read())
+    return hashlib.sha256(der).hexdigest()
+
+
+def format_fingerprint(hexdigest: str) -> str:
+    """把指纹排成四字符一组，便于人工逐段比对。"""
+    up = hexdigest.upper()
+    return " ".join(up[i:i + 4] for i in range(0, len(up), 4))
+
+
+def ensure_ca(ca_cert: str = CA_CERT, ca_key: str = CA_KEY,
+              srv_cert: str = CA_SERVER_CERT, srv_key: str = CA_SERVER_KEY) -> tuple[str, str]:
+    """生成本地根证书，并用它签发服务器证书。
+
+    平板安装一次根证书后，浏览器即可验证服务器身份，不再出现警告；
+    中间人没有根证书私钥，无法伪造可被信任的证书。
+    """
+    try:
+        import ipaddress
+        from cryptography import x509
+        from cryptography.hazmat.primitives import hashes, serialization
+        from cryptography.hazmat.primitives.asymmetric import rsa
+        from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
+    except ImportError as exc:
+        raise SystemExit(
+            "启用 HTTPS 需要 cryptography，请先安装：pip install cryptography\n"
+            f"（{exc}）"
+        )
+
+    os.makedirs(os.path.dirname(ca_cert), exist_ok=True)
+    now = datetime.now(timezone.utc)
+
+    # 1. 根证书
+    if not (os.path.exists(ca_cert) and os.path.exists(ca_key)):
+        ca_private = rsa.generate_private_key(public_exponent=65537, key_size=3072)
+        ca_name = x509.Name([
+            x509.NameAttribute(NameOID.COMMON_NAME, "InkTrace Local CA"),
+            x509.NameAttribute(NameOID.ORGANIZATION_NAME, "inktrace"),
+        ])
+        ca = (
+            x509.CertificateBuilder()
+            .subject_name(ca_name)
+            .issuer_name(ca_name)
+            .public_key(ca_private.public_key())
+            .serial_number(x509.random_serial_number())
+            .not_valid_before(now - timedelta(minutes=5))
+            .not_valid_after(now + timedelta(days=3650))
+            .add_extension(x509.BasicConstraints(ca=True, path_length=0), critical=True)
+            .add_extension(x509.KeyUsage(
+                digital_signature=True, content_commitment=False,
+                key_encipherment=False, data_encipherment=False,
+                key_agreement=False, key_cert_sign=True, crl_sign=True,
+                encipher_only=False, decipher_only=False,
+            ), critical=True)
+            .sign(ca_private, hashes.SHA256())
+        )
+        with open(CA_KEY, "wb") as f:
+            f.write(ca_private.private_bytes(
+                serialization.Encoding.PEM,
+                serialization.PrivateFormat.PKCS8,
+                serialization.NoEncryption(),
+            ))
+        with open(ca_cert, "wb") as f:
+            f.write(ca.public_bytes(serialization.Encoding.PEM))
+
+    with open(ca_cert, "rb") as f:
+        ca_cert_obj = x509.load_pem_x509_certificate(f.read())
+    with open(CA_KEY, "rb") as f:
+        ca_private = serialization.load_pem_private_key(f.read(), password=None)
+
+    # 2. 服务器证书（由根证书签发）
+    if not (os.path.exists(srv_cert) and os.path.exists(srv_key)):
+        key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        dns, ips = _cert_sans()
+        san = [x509.DNSName(d) for d in dns]
+        san += [x509.IPAddress(ipaddress.ip_address(i)) for i in ips]
+        cert = (
+            x509.CertificateBuilder()
+            .subject_name(x509.Name([
+                x509.NameAttribute(NameOID.COMMON_NAME, "inktrace-local"),
+                x509.NameAttribute(NameOID.ORGANIZATION_NAME, "inktrace"),
+            ]))
+            .issuer_name(ca_cert_obj.subject)
+            .public_key(key.public_key())
+            .serial_number(x509.random_serial_number())
+            .not_valid_before(now - timedelta(minutes=5))
+            .not_valid_after(now + timedelta(days=365))
+            .add_extension(x509.SubjectAlternativeName(san), critical=False)
+            .add_extension(x509.BasicConstraints(ca=False, path_length=None), critical=True)
+            .add_extension(x509.ExtendedKeyUsage([ExtendedKeyUsageOID.SERVER_AUTH]), critical=False)
+            .sign(ca_private, hashes.SHA256())
+        )
+        with open(srv_key, "wb") as f:
+            f.write(key.private_bytes(
+                serialization.Encoding.PEM,
+                serialization.PrivateFormat.PKCS8,
+                serialization.NoEncryption(),
+            ))
+        with open(srv_cert, "wb") as f:
+            f.write(cert.public_bytes(serialization.Encoding.PEM))
+
+    return srv_cert, srv_key
 
 
 def allow_firewall(port: int) -> bool:
@@ -175,6 +353,21 @@ class Handler(SimpleHTTPRequestHandler):
         super().__init__(*a, directory=APP_DIR, **kw)
 
     def do_GET(self):  # noqa: N802
+        if self.path.split("?")[0] == "/api/ca":
+            # 根证书是公开信息，提供下载便于在设备上安装
+            if not os.path.exists(CA_CERT):
+                self.send_error(404, "ca not generated; run with --tls-ca")
+                return
+            with open(CA_CERT, "rb") as f:
+                data = f.read()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/x-x509-ca-cert")
+            self.send_header("Content-Disposition", 'attachment; filename="inktrace-ca.crt"')
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+            return
+
         if self.path.split("?")[0] == "/api/health":
             body = json.dumps({"ok": True, "app": "inktrace"}).encode()
             self.send_response(200)
@@ -265,6 +458,37 @@ class Handler(SimpleHTTPRequestHandler):
             super().log_message(fmt, *args)
 
 
+class Server(ThreadingHTTPServer):
+    """禁止端口复用：Windows 下允许复用会导致两个实例绑定同一端口。"""
+    allow_reuse_address = False
+    allow_reuse_port = False
+
+
+def _port_free(host: str, port: int) -> bool:
+    """用普通套接字探测端口是否可绑定。"""
+    probe = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    try:
+        probe.bind((host, port))
+        return True
+    except OSError:
+        return False
+    finally:
+        probe.close()
+
+
+def bind_server(host: str, port: int, tries: int = 10) -> tuple[Server, int]:
+    """绑定端口；若被占用，依次尝试后续端口并返回实际使用的端口。"""
+    for p in range(port, port + tries):
+        if not _port_free(host, p):
+            print(f"端口 {p} 已被占用")
+            continue
+        try:
+            return Server((host, p), Handler), p
+        except OSError as exc:
+            print(f"端口 {p} 绑定失败：{exc}")
+    raise SystemExit(f"端口 {port}–{port + tries - 1} 均不可用，请用 --port 指定其他端口。")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--port", type=int, default=8000)
@@ -272,22 +496,53 @@ def main() -> int:
     ap.add_argument("--list-urls", action="store_true", help="只打印可用地址")
     ap.add_argument("--allow-firewall", action="store_true",
                     help="尝试放行本端口（需管理员权限）")
+    ap.add_argument("--tls", action="store_true",
+                    help="启用 HTTPS（自签证书，首次运行自动生成）")
+    ap.add_argument("--tls-ca", action="store_true",
+                    help="启用 HTTPS，并由本地根证书签发（需在设备安装一次根证书）")
     args = ap.parse_args()
 
     if not os.path.isdir(APP_DIR):
         print(f"找不到采集页目录：{APP_DIR}")
         return 2
 
+    use_ca = args.tls_ca
+    use_tls = args.tls or use_ca
+    scheme = "https" if use_tls else "http"
     if args.list_urls:
-        print_urls(args.port)
+        print_urls(args.port, scheme)
         return 0
 
-    if args.allow_firewall:
-        allow_firewall(args.port)
+    srv, port = bind_server(args.host, args.port)
+    if port != args.port:
+        print(f"端口 {args.port} 已被占用，改用 {port}。")
+        print(f"若平板打不开，需放行新端口：netsh advfirewall firewall add rule "
+              f"name=inktrace_{port} dir=in action=allow protocol=TCP localport={port} profile=any")
 
-    srv = ThreadingHTTPServer((args.host, args.port), Handler)
+    if args.allow_firewall:
+        allow_firewall(port)
+
+    if use_tls:
+        if use_ca:
+            cert_path, key_path = ensure_ca()
+            fp_path = CA_SERVER_CERT
+        else:
+            cert_path, key_path = ensure_cert()
+            fp_path = TLS_CERT
+        ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        ctx.load_cert_chain(cert_path, key_path)
+        srv.socket = ctx.wrap_socket(srv.socket, server_side=True)
+
     print("=" * 56)
-    print_urls(args.port)
+    print_urls(port, scheme)
+    if use_tls:
+        print(f"证书 SHA-256  {format_fingerprint(cert_fingerprint(fp_path))}")
+        if use_ca:
+            print(f"根证书文件    {CA_CERT}")
+            print(f"根证书指纹    {format_fingerprint(cert_fingerprint(CA_CERT))}")
+            print("在设备上安装一次根证书后，浏览器不再警告，且能识别伪造证书。")
+        else:
+            print("自签证书会触发浏览器警告，确认指纹一致后选择继续访问。")
     print("=" * 56)
     print(f"上传目录 {SAVE_DIR}")
     print("提示：采集页可直接以本地文件打开，本服务仅为可选的上传通道。")

@@ -12,7 +12,7 @@ license = { file = "LICENSE" }
 dependencies = ["numpy"]
 
 [project.optional-dependencies]
-dev = []
+tls = ["cryptography>=42"]
 
 [project.scripts]
 inktrace-serve = "inktrace.serve:main"
