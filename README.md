@@ -77,7 +77,7 @@ python tests/test_edge_cases.py
 | 速度着色 | 按平滑后的运笔速度着色，慢为蓝、快为红 |
 | 缩放与平移 | 双指捏合缩放、双指拖动平移，另提供适应视图；放大时自动提高渲染分辨率 |
 | 导出与发送 | 导出 JSON、发送到本机服务、导出后可调用系统分享 |
-| 格式转换 | 将 JSON 转为 `.wptt`，可由 `casia-toolkit` 直接读取 |
+| 格式转换 | 将 JSON 转为 `.wptt`，可由 [`casia-toolkit`](https://github.com/HWDGRMY/casia-toolkit) 直接读取 |
 | 采样对齐 | 默认按目标步长对齐 CASIA 密度；可切换为设备原生间隔 |
 
 ---
@@ -112,7 +112,7 @@ python tests/test_edge_cases.py
 ### 3.3 设置面板
 
 点击右上角菜单按钮展开，包含书写内容、仅接受手写笔、按速度着色、橡皮方式与大小、
-笔迹粗细、回放速度与页面统计。其中「书写内容」仅写入采集数据，不显示在纸面上。
+笔迹粗细、回放速度与页面统计。
 
 ---
 
@@ -134,7 +134,7 @@ python tests/test_edge_cases.py
 | :--- | :--- | :--- |
 | `capture.json` | 采集页导出 | 原始采集数据，可直接归档 |
 | `strokes` | `inktrace/io.py` 读取 | 内存态，供读取方使用 |
-| `.wptt` | `inktrace/wptt.py` | 与 `casia-toolkit` 及现有脚本互通 |
+| `.wptt` | `inktrace/wptt.py` | CASIA 的 `.wptt` 格式，可由 [`casia-toolkit`](https://github.com/HWDGRMY/casia-toolkit) 的 `load_wptt()` 读取 |
 
 字段定义与三态之间的映射见 [`docs/data-contract.md`](docs/data-contract.md)。要点如下：
 
@@ -182,7 +182,7 @@ python tests/test_edge_cases.py
 | :--- | :--- |
 | 浏览器 | Chromium 内核；需支持 Pointer Events |
 | Python | 3.10 及以上，仅用于 `inktrace/` 与 `tests/` |
-| 第三方库 | numpy；往返测试另需可选的 `casia-toolkit`；启用 HTTPS 另需可选的 `cryptography`（`pip install cryptography`） |
+| 第三方库 | numpy；往返测试另需可选的 [`casia-toolkit`](https://github.com/HWDGRMY/casia-toolkit)；启用 HTTPS 另需可选的 `cryptography`（`pip install cryptography`） |
 
 采集页本身不依赖第三方库，也不发起网络请求。
 

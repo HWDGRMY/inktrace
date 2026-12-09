@@ -51,14 +51,14 @@ capture.json  ──load_capture()──▶  strokes（内存态）  ──▶  
 
 ### 1.5 书写内容
 
-`prompt.text` 是书写者抄写的原文，仅作为数据标注，不显示在纸面上。
+`prompt.text` 是书写者抄写的原文，作为数据标注使用。
 导出 `.wptt` 时去掉换行后写入行文本，长度受 GBK 与字符数限制。
 
 ---
 
 ## 二、`strokes`（内存态）
 
-与 `casia-toolkit.load_wptt()` 的返回值**逐键对齐**：
+与 [`casia-toolkit`](https://github.com/HWDGRMY/casia-toolkit) 的 `load_wptt()` 的返回值**逐键对齐**：
 
 ```python
 {
