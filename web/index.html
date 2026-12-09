@@ -62,6 +62,11 @@
   .icon-btn:active{background:#e9ecf1}
   .icon-btn.danger:hover{background:var(--danger-weak);color:var(--danger)}
   .icon-btn:disabled{opacity:.35;cursor:not-allowed;background:transparent}
+  .icon-btn .spinner{
+    width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;
+    border-radius:50%;animation:spin .8s linear infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg)}}
   .divider{width:1px;height:22px;background:var(--line);margin:0 8px;flex:0 0 auto}
   .grow{flex:1}
   .btn{
@@ -1228,14 +1233,19 @@
     }
 
     var btn = el("btnUpload");
-    var label = btn.textContent;
+    if (btn.disabled) return;
+    var html = btn.innerHTML;
     btn.disabled = true;
-    btn.textContent = "发送中…";
+    btn.innerHTML = '<span class="spinner" aria-hidden="true"></span>';
+    btn.title = "正在发送";
+    btn.setAttribute("aria-label", "正在发送");
     setStatus("正在发送…");
 
     var restore = function () {
       btn.disabled = false;
-      btn.textContent = label;
+      btn.innerHTML = html;
+      btn.title = "发送到电脑";
+      btn.setAttribute("aria-label", "发送到电脑");
     };
 
     fetch("api/capture", {

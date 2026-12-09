@@ -464,6 +464,13 @@ class Server(ThreadingHTTPServer):
     allow_reuse_address = False
     allow_reuse_port = False
 
+    def handle_error(self, request, client_address):
+        """客户端提前断开属于正常情况，不打印堆栈。"""
+        exc = sys.exc_info()[1]
+        if isinstance(exc, (ConnectionResetError, ConnectionAbortedError, BrokenPipeError)):
+            return
+        super().handle_error(request, client_address)
+
 
 def _port_free(host: str, port: int) -> bool:
     """用普通套接字探测端口是否可绑定。"""

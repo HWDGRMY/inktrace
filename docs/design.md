@@ -66,7 +66,7 @@
 
 ### 4.1 需求概述
 
-在浏览器（Windows / Android / HarmonyOS）上写字，把 **(x, y, t, pen_state)** 记录下来，
+在桌面与平板的浏览器中书写，把 **(x, y, t, pen_state)** 记录下来，
 导出 JSON；JSON 能被 `casia-toolkit` 的 loader 识别，坐标尺度与点密度对齐 CASIA。
 
 ### 4.2 实测依据
@@ -196,8 +196,8 @@ capture.json ──→ inktrace.io.load_capture()  ──→ {strokes, lines, me
    插值后的步长与转向分布与真实采样必然存在残差，只能用于同口径比较；
 2. **页幅可 OOD**：现场写 20–50 字的短页，点数与笔画数远低于 CASIA 的 11030 / 930，
    页级统计不可直接与参照分布比较；只能作为采集演示，不作为结论；
-3. **跨平台未验证**：目前只在 Windows Chromium 与一台 HarmonyOS 7 设备上验证；
-   Android 与 Safari 未测，iOS 未做适配。
+3. **跨平台覆盖有限**：目前验证过 Windows Chromium、一台 HarmonyOS 平板与 Android 设备；
+   Safari 未测试，iOS 未做适配。
 4. **压感仅记录**：当前输出不含笔压，采集压感只为将来留档，不参与计算；
 5. **不做文本对齐**：不做 OCR，`lines[0].text` 直接取自 `prompt.text`，书写错误无法被检测。
 
