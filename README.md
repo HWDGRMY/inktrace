@@ -50,21 +50,53 @@
 
 ### 3.2 在平板上使用
 
-将 `index.html` 复制到平板并打开即可书写。若希望书写完成后直接保存到电脑，
-可在电脑上启动采集服务：
+**启动服务**
+
+在电脑上执行以下命令：
 
 ```powershell
 python -m inktrace.serve --port 8000
 ```
 
-终端会打印当前可用的访问地址。平板接入同一网络后访问该地址，书写完成点击「发送到电脑」，
-文件保存至 `var/captures/`。若 8000 端口已被占用，服务会自动改用下一个可用端口，并在终端说明。
+终端会打印可用地址，例如 `http://10.51.232.99:8000/`。若 8000 端口已被占用，
+服务会自动改用下一个可用端口，并在终端中说明。网络地址发生变化时，
+服务会自动重建监听并重新打印地址。
 
-需要加密时可在启动命令后加 `--tls`（自签证书）或 `--tls-ca`（本地根证书），
-详见 [`docs/transport.md`](docs/transport.md)。
+**接入同一网络**
 
-平板与电脑之间的连接方式（手机热点、电脑热点、USB 网络共享等）见
+平板与电脑须处于同一网络，即接入同一热点或同一局域网。接入后，
+在平板浏览器中访问终端打印的地址；书写完成后点击「发送到电脑」，
+文件保存至 `var/captures/`。
+
+接入方式（手机热点、电脑热点、USB 网络共享等）见 [`docs/transport.md`](docs/transport.md)。
+
+**启用加密**
+
+默认使用明文 HTTP，适用于可信局域网。如需加密，先安装一次依赖：
+
+```powershell
+pip install cryptography
+```
+
+再改用下列命令之一：
+
+```powershell
+python -m inktrace.serve --tls --port 8000      # 自签证书
+python -m inktrace.serve --tls-ca --port 8000   # 本地根证书
+```
+
+| 模式 | 浏览器表现 | 证书位置 |
+| :--- | :--- | :--- |
+| `--tls` | 提示证书不受信任，核对终端指纹后继续 | `var/tls/` |
+| `--tls-ca` | 平板安装一次根证书后不再提示 | 根证书 `var/tls/ca.crt` |
+
+根证书下载地址为 `https://<电脑地址>:8000/api/ca`。安装步骤与浏览器信任限制见
 [`docs/transport.md`](docs/transport.md)。
+
+**连接失败时的排查**
+
+若电脑接入校园网、平板接入手机热点，则两者不在同一网段，无法互访。此时应将两端接入
+同一热点，或改用电脑热点、平板热点。其他排查步骤见 [`docs/transport.md`](docs/transport.md)。
 
 ### 3.3 转换为 `.wptt`
 
@@ -264,7 +296,7 @@ inktrace/
 | :--- | :--- |
 | 浏览器 | Chromium 内核；需支持 Pointer Events |
 | Python | 3.10 及以上，仅用于 `inktrace/` 与 `tests/` |
-| 第三方库 | numpy；往返测试另需可选的 `casia-toolkit`；启用 HTTPS 另需可选的 `cryptography`（`pip install inktrace[tls]`） |
+| 第三方库 | numpy；往返测试另需可选的 `casia-toolkit`；启用 HTTPS 另需可选的 `cryptography`（`pip install cryptography`） |
 
 采集页本身不依赖第三方库，也不发起网络请求。
 

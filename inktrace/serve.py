@@ -7,6 +7,7 @@
     python -m inktrace.serve --allow-firewall   # 尝试放行本端口（需管理员）
     python -m inktrace.serve --tls              # HTTPS（自签证书，自动生成）
     python -m inktrace.serve --tls-ca           # HTTPS + 本地根证书签发（防冒充）
+    python -m inktrace.serve --no-watch-network # 不监测网络变化
 
 只依赖标准库。注意：不要用 ``python -m http.server`` 代替，那个收不了 POST。
 """
@@ -489,6 +490,44 @@ def bind_server(host: str, port: int, tries: int = 10) -> tuple[Server, int]:
     raise SystemExit(f"端口 {port}–{port + tries - 1} 均不可用，请用 --port 指定其他端口。")
 
 
+def _make_server(host: str, port: int, use_tls: bool, use_ca: bool):
+    """创建监听，返回 (server, 实际端口, 证书路径)。"""
+    srv, actual = bind_server(host, port)
+    fp_path = None
+    if use_tls:
+        if use_ca:
+            cert_path, key_path = ensure_ca()
+            fp_path = CA_SERVER_CERT
+        else:
+            cert_path, key_path = ensure_cert()
+            fp_path = TLS_CERT
+        ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        ctx.load_cert_chain(cert_path, key_path)
+        srv.socket = ctx.wrap_socket(srv.socket, server_side=True)
+    return srv, actual, fp_path
+
+
+def _refresh_cert_files(use_ca: bool) -> None:
+    """网络变化后删除旧证书，重建时按新地址重新签发。"""
+    targets = (CA_SERVER_CERT, CA_SERVER_KEY) if use_ca else (TLS_CERT, TLS_KEY)
+    for p in targets:
+        try:
+            if os.path.exists(p):
+                os.remove(p)
+        except OSError:
+            pass
+
+
+def _print_tls_info(fp_path: str, use_ca: bool) -> None:
+    print(f"证书 SHA-256  {format_fingerprint(cert_fingerprint(fp_path))}")
+    if use_ca:
+        print(f"根证书文件    {CA_CERT}")
+        print(f"根证书指纹    {format_fingerprint(cert_fingerprint(CA_CERT))}")
+        print("在设备上安装一次根证书后，浏览器不再警告，且能识别伪造证书。")
+    else:
+        print("自签证书会触发浏览器警告，确认指纹一致后选择继续访问。")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--port", type=int, default=8000)
@@ -500,6 +539,10 @@ def main() -> int:
                     help="启用 HTTPS（自签证书，首次运行自动生成）")
     ap.add_argument("--tls-ca", action="store_true",
                     help="启用 HTTPS，并由本地根证书签发（需在设备安装一次根证书）")
+    ap.add_argument("--watch-network", dest="watch", action="store_true", default=True,
+                    help="网络变化时自动重建监听并重新打印地址（默认开启）")
+    ap.add_argument("--no-watch-network", dest="watch", action="store_false",
+                    help="不监测网络变化")
     args = ap.parse_args()
 
     if not os.path.isdir(APP_DIR):
@@ -513,7 +556,7 @@ def main() -> int:
         print_urls(args.port, scheme)
         return 0
 
-    srv, port = bind_server(args.host, args.port)
+    srv, port, fp_path = _make_server(args.host, args.port, use_tls, use_ca)
     if port != args.port:
         print(f"端口 {args.port} 已被占用，改用 {port}。")
         print(f"若平板打不开，需放行新端口：netsh advfirewall firewall add rule "
@@ -522,36 +565,49 @@ def main() -> int:
     if args.allow_firewall:
         allow_firewall(port)
 
-    if use_tls:
-        if use_ca:
-            cert_path, key_path = ensure_ca()
-            fp_path = CA_SERVER_CERT
-        else:
-            cert_path, key_path = ensure_cert()
-            fp_path = TLS_CERT
-        ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
-        ctx.load_cert_chain(cert_path, key_path)
-        srv.socket = ctx.wrap_socket(srv.socket, server_side=True)
+    def banner() -> None:
+        print("=" * 56)
+        print_urls(port, scheme)
+        if use_tls and fp_path:
+            _print_tls_info(fp_path, use_ca)
+        print("=" * 56)
 
-    print("=" * 56)
-    print_urls(port, scheme)
-    if use_tls:
-        print(f"证书 SHA-256  {format_fingerprint(cert_fingerprint(fp_path))}")
-        if use_ca:
-            print(f"根证书文件    {CA_CERT}")
-            print(f"根证书指纹    {format_fingerprint(cert_fingerprint(CA_CERT))}")
-            print("在设备上安装一次根证书后，浏览器不再警告，且能识别伪造证书。")
-        else:
-            print("自签证书会触发浏览器警告，确认指纹一致后选择继续访问。")
-    print("=" * 56)
+    banner()
     print(f"上传目录 {SAVE_DIR}")
     print("提示：采集页可直接以本地文件打开，本服务仅为可选的上传通道。")
+    if args.watch:
+        print("网络变化监测已开启：地址变化时会自动重建监听并重新打印地址。")
     print("Ctrl+C 停止")
+
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    last_ips = tuple(sorted(local_ips()))
     try:
-        srv.serve_forever()
+        while True:
+            time.sleep(3)
+            cur_ips = tuple(sorted(local_ips()))
+            if cur_ips == last_ips:
+                continue
+            last_ips = cur_ips
+            if not args.watch:
+                print("检测到网络变化（监测已关闭，不重建监听）")
+                continue
+            print("\n检测到网络变化，重建监听……")
+            try:
+                srv.shutdown()
+                srv.server_close()
+            except OSError:
+                pass
+            _refresh_cert_files(use_ca)
+            srv, port, fp_path = _make_server(args.host, port, use_tls, use_ca)
+            threading.Thread(target=srv.serve_forever, daemon=True).start()
+            banner()
     except KeyboardInterrupt:
         print("\n已停止")
     finally:
+        try:
+            srv.shutdown()
+        except OSError:
+            pass
         srv.server_close()
     return 0
 
